@@ -79,10 +79,8 @@ def _make_vllm_config(
 
 
 @pytest.mark.parametrize("wrapped", [False, True])
-def test_nvidia_qwen4_exp_selects_contracted_aux_capture_layers(
-    tmp_path, wrapped: bool
-) -> None:
-    """Select the real decoder layers whose HC attention inputs feed a drafter."""
+def test_nvidia_qwen4_exp_selects_aux_capture_layers(tmp_path, wrapped: bool) -> None:
+    """Select the decoder layers whose incoming HC state feeds a drafter."""
     _write_tiny_qwen4_exp_config(tmp_path, wrapped=wrapped)
     vllm_config = _make_vllm_config(str(tmp_path), wrapped=wrapped)
 
@@ -112,6 +110,13 @@ def test_nvidia_qwen4_exp_selects_contracted_aux_capture_layers(
             ]
             with pytest.raises(ValueError, match="valid layer indices"):
                 model.set_aux_hidden_state_layers((5,))
+            # A captured state is the incoming multi-stream state averaged over
+            # its HC streams, at native width.
+            streams = torch.randn(3, 2, 128)
+            captured = decoder.layers[1]._hc_stream_mean(
+                streams.flatten(-2), torch.arange(3)
+            )
+            torch.testing.assert_close(captured, streams.mean(dim=1))
         finally:
             cleanup_dist_env_and_memory()
 

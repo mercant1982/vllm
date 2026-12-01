@@ -71,8 +71,10 @@ supported on NVIDIA GPUs. Other targets are rejected at startup with
 !!! note "Qwen4Exp target-side auxiliary states"
     On NVIDIA GPUs, Qwen4Exp (Qwen3.8-Flash-Next) can capture the decoder
     states requested by a drafter and forward them across pipeline stages,
-    including a state captured at a stage boundary. When needed, the last
-    pipeline stage also retains the target input embedding for the drafter.
+    including a state captured at a stage boundary. Auxiliary layer L is the
+    completed output of decoder layer L - 1, averaged over the HC streams.
+    When needed, the last pipeline stage also retains the target input
+    embedding for the drafter.
     This target-side support does not by itself enable DFlash or DSpark
     serving. The Qwen4Exp method gate is addressed separately in
     [#56295](https://github.com/vllm-project/vllm/pull/56295); additional
